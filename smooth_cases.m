@@ -8,11 +8,11 @@ function T = smooth_cases(rootDir,caseIDs,workDir)
 % 输出到病例文件夹：<编号>_CT_smooth.nrrd、<编号>_CT_smooth.png、<编号>_CT_smooth.mat。
 % 之后运行 organize_smooth_files(root,true) 改成正式文件名
 % （原来的 _CT.* 变成 _CT_original.*，smooth 版变成 _CT.*）。
-% workDir：中间结果放的地方，默认是总目录旁边的 deface_丘脑重标 文件夹，跑完可以删。
+% workDir：中间结果放的地方，默认是总目录旁边的 deface_work 文件夹，跑完可以删。
 
 rootDir=char(rootDir);
 assert(isfolder(rootDir),'总目录不存在：%s',rootDir);
-if nargin<3 || isempty(workDir),workDir=fullfile(fileparts(rootDir),'deface_丘脑重标');end
+if nargin<3 || isempty(workDir),workDir=fullfile(fileparts(rootDir),'deface_work');end
 ids=cellstr(string(caseIDs(:)'));n=numel(ids);
 
 % 先检查，不合格的不送去脱敏

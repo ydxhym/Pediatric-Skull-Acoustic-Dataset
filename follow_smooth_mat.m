@@ -11,7 +11,7 @@ function T = follow_smooth_mat(rootDir,outDir,opts)
 % nothing is pending, or when no new NRRD appeared for maxIdleMinutes.
 % Cases that already have <id>_CT_smooth.mat are skipped, so it can be re-run.
 % Example:
-%   follow_smooth_mat('E:\zx\颅骨筛选\颅骨筛选\丘脑位置','E:\zx\deface_compare')
+%   follow_smooth_mat('/path/to/cases','/path/to/deface_compare')
 
 if nargin<3,opts=struct();end
 v=struct('pollSeconds',60,'maxIdleMinutes',60);

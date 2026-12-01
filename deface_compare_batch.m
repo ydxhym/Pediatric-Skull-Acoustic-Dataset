@@ -25,9 +25,9 @@ function T = deface_compare_batch(rootDir,opts)
 % target) and a sphere of entryRadiusMM around the entry point.
 % A CSV log in outDir has one row per case and method.
 % Example:
-%   opts=struct('refaceDir','\\wsl.localhost\VirtualHumanModel\root\reface_batch\out', ...
+%   opts=struct('refaceDir','/path/to/reface_out', ...
 %               'ids',{{'10','13'}});
-%   deface_compare_batch('E:\zx\颅骨筛选\颅骨筛选\丘脑位置',opts)
+%   deface_compare_batch('/path/to/cases',opts)
 
 if nargin<2,opts=struct();end
 v=struct('methods',{{'cut','smooth','reface'}},'refaceDir','', ...

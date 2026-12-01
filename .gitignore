@@ -1,0 +1,24 @@
+# OS and editor artifacts
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Python bytecode and virtual environments
+__pycache__/
+*.py[cod]
+.venv/
+
+# MATLAB autosave and temporary files
+*.asv
+*.m~
+*.tmp
+
+# Local data and run outputs (keep outside repository)
+_skull_review/
+kwave_results/
+metadata_summary/
+CASE_METRICS_SUMMARY/
+UPDATE_SOURCE_REPORTS/
+*.nrrd
+*.nhdr
+*.mat

@@ -2,10 +2,9 @@ function R = check_medium_redo(rootDir,extraLogDirs)
 % CHECK_MEDIUM_REDO 检查"沿用原 HU 重做介质"是否都成功，并查以前手动定 HU 时跳过的病例。
 % MATLAB R2022b。只读，最后只多写一个统计表。
 % 用法:
-%   R = check_medium_redo('E:\zx\颅骨筛选\颅骨筛选 1\丘脑位置');
+%   R = check_medium_redo('/path/to/cases');
 %   % 以前的日志还在老目录时，一起读：
-%   R = check_medium_redo('E:\zx\颅骨筛选\颅骨筛选 1\丘脑位置', ...
-%                         {'E:\zx\颅骨筛选\颅骨筛选\丘脑位置'});
+%   R = check_medium_redo('/path/to/cases', {'/path/to/previous_cases'});
 % 读取：
 %   batch_aubry_log_*.csv     —— batch_compare_aubry_coronal 每次运行的日志
 %   _文件检查_*.csv（最早一份）—— organize_smooth_files 记下的重做前骨阈值

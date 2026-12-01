@@ -14,7 +14,7 @@ function T = check_smooth_face(rootDir,outDir,opts)
 % Flag = true when FaceSurface >= minFaceSurface and ChangedPct < minChangedPct.
 % Output: outDir\check_smooth_face_<time>.csv, flagged cases first.
 % Example:
-%   T = check_smooth_face('E:\zx\颅骨筛选\颅骨筛选\丘脑位置','E:\zx\deface_compare');
+%   T = check_smooth_face('/path/to/cases','/path/to/deface_compare');
 
 if nargin<3,opts=struct();end
 v=struct('faceAnteriorMM',30,'faceTopMM',0,'minFaceSurface',2000,'minChangedPct',20,'ids',{{}});

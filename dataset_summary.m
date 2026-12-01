@@ -1,21 +1,46 @@
-function T = dataset_summary(rootDir)
+function T = dataset_summary(rootDir, totalCases)
 % DATASET_SUMMARY 生成整个数据集的逐例统计表（含剔除原因、标注、复核、分割、仿真）。
+%
+% 【历史内部脚本用途说明 / Historical Internal Configuration Notice】
+% 本脚本为数据集构建期间（内部数字编号阶段 1–260，发布为 CASE_1–CASE_209 之前）
+% 用于跟踪处理进度与排除记录的内部盘点工具，并非直接面向最终公开的 METADATA.xlsx。
+% 最终公开发布的 209 例独立儿童队列（CASE_1–CASE_209）与下方历史编号池的对应关系如下：
+%   - 初始内部处理编号池：LEGACY_INTERNAL_TOTAL_CASES = 260（编号 1–260）
+%   - SCREEN_OUT（初筛剔除）：3 例 [36 51 137]
+%   - NO_ANNOTATION（颅骨有问题无法标注）：19 例
+%   - DUPLICATE_GROUPS（CT 完全相同无法区分，整组删除）：9 组共 19 个编号
+%   - REANNOTATE（原计划丘脑重标名单，共 20 例）：其中 10 例经人工重标后保留
+%     （对应公开 METADATA.xlsx 中的 10 例 Manual annotation），其余 10 例
+%     [65 96 101 105 107 121 123 167 204 248] 未纳入最终发布数据集
+%   - 最终保留发布：260 - 3 - 19 - 19 - 10 = 209 例，按原数字编号升序映射为 CASE_1–CASE_209。
+% 如需直接从最终公开发布的 METADATA.xlsx 自动汇总年龄、诊断（含 Others 合并规则）、
+% CT 扫描参数、定位方法分布与元数据质检异常，请使用同目录下的 summarize_metadata.py。
+%
 % MATLAB R2022b。只读取文件，最后在总目录下写两个 CSV（Excel 可直接打开）：
-%   _数据集统计_<时间>.csv       每个编号一行（1 到 TOTAL_CASES）
+%   _数据集统计_<时间>.csv       每个编号一行（1 到 totalCases）
 %   _数据集统计_汇总_<时间>.csv  各类数量
 % 仿真正在跑时也可以运行：只统计已经写出 results.mat 的仿真。
 % 用法:
-%   T = dataset_summary('E:\zx\颅骨筛选\颅骨筛选1\丘脑位置');
+%   T = dataset_summary('/path/to/cases');
+%   T = dataset_summary(rootDir, totalCases);  % 可显式覆盖历史默认上限
 
-% ===== 剔除记录和待办（在这里改） =====
-TOTAL_CASES=260;
-SCREEN_OUT=[36 51 137];                                   % 转 CT 初筛时去掉
-NO_ANNOTATION=[1 4 5 7 8 18 20 25 29 35 44 53 56 91 117 119 136 158 177];   % 颅骨有问题，无法标注
+% ===== 原项目内部处理阶段的历史剔除记录与待办（外部复用请按自有数据修改） =====
+LEGACY_INTERNAL_TOTAL_CASES=260;                          % 历史内部编号上限（非最终 209 例发布数）
+SCREEN_OUT=[36 51 137];                                   % 转 CT 初筛时去掉（3 例）
+NO_ANNOTATION=[1 4 5 7 8 18 20 25 29 35 44 53 56 91 117 119 136 158 177];   % 颅骨有问题，无法标注（19 例）
 DUPLICATE_GROUPS={[139 145],[165 173],[197 202],[23 243],[231 235 245], ...
-    [237 244],[251 252],[31 75],[52 61]};                 % CT 完全相同，人员无法区分，全部删除
-REANNOTATE=[64 65 66 67 83 87 88 90 94 96 97 101 105 107 121 123 167 50 204 248];  % 丘脑需重新标注
+    [237 244],[251 252],[31 75],[52 61]};                 % CT 完全相同，人员无法区分，全部删除（9 组共 19 个编号）
+REANNOTATE=[64 65 66 67 83 87 88 90 94 96 97 101 105 107 121 123 167 50 204 248];  % 历史待重标名单（20 例：10 例重标保留，10 例后续剔除）
 CURRENT_GAP_MM=1;                                         % 当前仿真参数：换能器到颅骨距离
-% =====================================
+% =============================================================================
+
+if nargin < 2 || isempty(totalCases)
+    totalCases = LEGACY_INTERNAL_TOTAL_CASES;
+end
+validateattributes(totalCases,{'numeric'},{'scalar','integer','positive','finite'});
+fprintf(['[提示] dataset_summary 为发布前内部编号池（默认 1–%d）的历史进度盘点脚本，\n' ...
+         '       最终公开数据集为 209 例（CASE_1–CASE_209）；汇总 METADATA.xlsx 请运行 summarize_metadata.py。\n'], ...
+         totalCases);
 
 % 未输入路径时，弹窗选择数据集总目录
 if nargin < 1 || isempty(rootDir)
@@ -39,7 +64,7 @@ else
     fprintf(2,'没有找到复核进度文件，复核列留空：%s\n',pf);
 end
 
-n=TOTAL_CASES;
+n=totalCases;
 ID=(1:n)';
 Stage=strings(n,1);Reason=strings(n,1);FolderExists=false(n,1);Todo=strings(n,1);
 AnnotationMAT=false(n,1);OriginalBackup=false(n,1);Deidentified=strings(n,1);

@@ -1,5 +1,9 @@
 function T = replace_case_folders(rootDir,newDir,doIt)
 % REPLACE_CASE_FOLDERS 用重新摆好丘脑的新文件夹，替换总目录里的旧病例文件夹。
+% 【历史内部脚本说明】本脚本用于数据集发布前的内部数字编号目录整理，内置的
+% REANNOTATE（20 例）为原项目历史待重标清单（其中 10 例重标后纳入最终 209 例
+% 队列并标注为 Manual annotation，其余 10 例未纳入最终发布集）。外部复用时请
+% 按实际待替换病例修改 REANNOTATE 核对名单。
 % MATLAB R2022b。
 % 用法:
 %   T = replace_case_folders(root,newDir);        % 预览：只检查，不改任何文件

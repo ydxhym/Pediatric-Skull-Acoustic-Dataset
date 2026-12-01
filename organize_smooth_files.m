@@ -2,8 +2,8 @@ function S = organize_smooth_files(rootDir,doIt)
 % ORGANIZE_SMOOTH_FILES 把 smooth（脱敏）版改成正式文件名，并统计每例缺什么。
 % MATLAB R2022b。
 % 用法:
-%   S = organize_smooth_files('E:\zx\颅骨筛选\颅骨筛选 1\丘脑位置');        % 预览+统计
-%   S = organize_smooth_files('E:\zx\颅骨筛选\颅骨筛选 1\丘脑位置',true);   % 执行改名
+%   S = organize_smooth_files('/path/to/cases');        % 预览+统计
+%   S = organize_smooth_files('/path/to/cases',true);   % 执行改名
 %
 % 每个病例文件夹 <编号>\ 里，有 <编号>_CT_smooth.mat 和 <编号>_CT_smooth.nrrd 时：
 %   <编号>_CT.mat          -> <编号>_CT_original.mat

@@ -33,11 +33,11 @@ function logTable = batch_view_ct_temporal_region(rootDir,caseIDs,overwriteExist
 % Skipped/failed cases are left untouched.
 % A timestamped CSV log is written under rootDir after every processed case.
 
-% ===== 直接运行时的默认设置（在这里改） =====
-DEFAULT_ROOT='E:\zx\颅骨筛选\颅骨筛选\丘脑位置';   % 总目录
-DEFAULT_CASES=1:10;                               % 序号范围；[] = 全部
+% ===== 默认设置（未传入参数时弹窗选择目录，默认处理全部数字病例目录） =====
+DEFAULT_ROOT='';                                  % 留空则在未传参时弹窗选择总目录
+DEFAULT_CASES=[];                                 % [] = 处理全部存在的病例目录；可显式传入如 1:10
 DEFAULT_THRESHOLD_HU=300;                         % 打开时的骨阈值 HU，窗口里仍可调
-% =========================================
+% =========================================================================
 
 if nargin<4 || isempty(previewOptions),previewOptions=struct();end
 if isstruct(previewOptions) && ~isfield(previewOptions,'thresholdHU')

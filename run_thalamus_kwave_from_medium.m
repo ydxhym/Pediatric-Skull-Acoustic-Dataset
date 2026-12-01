@@ -45,31 +45,58 @@ function runDir=run_thalamus_kwave_from_medium(mode,backendChoice,confirmGeometr
 runDir='';
 try
     if nargin>0 && strcmpi(mode,'replot')
-        [rf,rp]=uigetfile('results.mat','Select existing results.mat');
+        [rf,rp]=uigetfile( ...
+            {'SIMULATION_RESULTS.MAT;results.mat','Simulation results MAT (SIMULATION_RESULTS.MAT / results.mat)'; ...
+             '*.mat','MAT files (*.mat)'}, ...
+            'Select existing SIMULATION_RESULTS.MAT or results.mat');
         if isequal(rf,0),return;end
         saved=load(fullfile(rp,rf),'results','geom');
-        setup=load(fullfile(rp,'setup.mat'),'inputFile','bone','source','mediumFile');
+        useUpper=strcmp(rf,'SIMULATION_RESULTS.MAT');
+        setupFile=fullfile(rp,'SIMULATION_SETUP.MAT');
+        if ~isfile(setupFile),setupFile=fullfile(rp,'setup.mat');end
+        assert(isfile(setupFile),'同目录缺少配对的 SIMULATION_SETUP.MAT 或 setup.mat。');
+        setup=load(setupFile,'inputFile','bone','source','mediumFile');
         inputFile=setup.inputFile;
         if ~isfile(inputFile)
-            [ff,fp]=uigetfile('*.mat','Select original simulation input MAT');
-            if isequal(ff,0),return;end
-            inputFile=fullfile(fp,ff);
+            candInput=fullfile(fileparts(stripTrailingSepLocal(rp)),'RECONSTRUCTION','CT_VOLUME.MAT');
+            if isfile(candInput)
+                inputFile=candInput;
+            else
+                [ff,fp]=uigetfile({'CT_VOLUME.MAT;*.mat','Simulation input MAT'}, ...
+                    'Select original simulation input MAT (CT_VOLUME.MAT)');
+                if isequal(ff,0),return;end
+                inputFile=fullfile(fp,ff);
+            end
         end
         assert(isfield(setup,'bone')&&isfield(setup,'source')&& ...
             isfield(setup.source,'p_mask'), ...
-            '原仿真 setup.mat 缺少颅骨或换能器掩膜，无法重绘几何预览。');
+            '原仿真 setup 文件缺少颅骨或换能器掩膜，无法重绘几何预览。');
+        medFile='';
         if isfield(setup,'mediumFile') && isfile(setup.mediumFile)
-            fig=makeFullSkullFigure(setup.mediumFile,saved.geom,setup.source.p_mask);
+            medFile=setup.mediumFile;
+        else
+            candMed=fullfile(fileparts(stripTrailingSepLocal(rp)),'SEGMENTATION','ACOUSTIC_MEDIUM.MAT');
+            if isfile(candMed),medFile=candMed;end
+        end
+        if ~isempty(medFile)
+            fig=makeFullSkullFigure(medFile,saved.geom,setup.source.p_mask);
         else
             warning('原 Aubry 介质 MAT 不在原路径；仅能重绘局部几何。');
             fig=makeGeometryFigure(saved.geom,setup.bone,setup.source.p_mask);
         end
-        exportgraphics(fig,fullfile(rp,'geometry_preview.png'),'Resolution',220);
+        if useUpper
+            geomImg=fullfile(rp,'GEOMETRY_PREVIEW.PNG');
+            presImg=fullfile(rp,'PRESSURE_PREVIEW.PNG');
+        else
+            geomImg=fullfile(rp,'geometry_preview.png');
+            presImg=fullfile(rp,'pressure_CT.png');
+        end
+        exportgraphics(fig,geomImg,'Resolution',220);
         close(fig);
         fig=plotResults(saved.results,saved.geom,inputFile);
-        exportgraphics(fig,fullfile(rp,'pressure_CT.png'),'Resolution',220);
+        exportgraphics(fig,presImg,'Resolution',220);
         close(fig);
-        verifyOutputImages(rp);
+        verifyOutputImages(rp,geomImg,presImg);
         runDir=rp;
         return;
     end
@@ -81,8 +108,9 @@ try
         'confirmGeometry 只能是 true 或 false。');
     if nargin<1 || isempty(mode)
         [f,p]=uigetfile( ...
-            {'*_aubry_simulation_medium.mat;setup.mat','介质 MAT 或已保存的 setup.mat'; '*.mat','MAT 文件'}, ...
-            '选择已有介质MAT或已有仿真的setup.mat');
+            {'ACOUSTIC_MEDIUM.MAT;SIMULATION_SETUP.MAT;*_aubry_simulation_medium.mat;setup.mat', ...
+             '介质 MAT 或已保存的 setup MAT'; '*.mat','MAT 文件'}, ...
+            '选择已有介质MAT（ACOUSTIC_MEDIUM.MAT）或已有仿真的setup MAT');
         if isequal(f,0),return;end
         mediumFile=fullfile(p,f);
     else
@@ -347,15 +375,24 @@ catch ME
 end
 end
 
-function verifyOutputImages(folder)
-paths={fullfile(folder,'geometry_preview.png'), ...
-    fullfile(folder,'pressure_CT.png')};
+function verifyOutputImages(folder,geomImg,presImg)
+if nargin<2 || isempty(geomImg),geomImg=fullfile(folder,'geometry_preview.png');end
+if nargin<3 || isempty(presImg),presImg=fullfile(folder,'pressure_CT.png');end
+paths={geomImg,presImg};
 labels={'仿真前几何预览','声场三视图'};
 for n=1:2
     info=dir(paths{n});
     assert(~isempty(info)&&info.bytes>0, ...
         '未生成%s：%s',labels{n},paths{n});
     fprintf('%s：%s\n',labels{n},paths{n});
+end
+end
+
+function s=stripTrailingSepLocal(s)
+s=char(s);
+while numel(s)>1 && (s(end)=='\' || s(end)=='/')
+    if numel(s)==3 && s(2)==':',break;end
+    s(end)=[];
 end
 end
 
@@ -1023,11 +1060,21 @@ normalized=strrep(strrep(recorded,'\',filesep),'/',filesep);
 expectedName=[base ext];
 assert(~isempty(base)&&strcmpi(ext,'.mat'),'source_input_mat不是有效MAT路径。');
 parent=fileparts(mediumFile);
-roots={parent,fileparts(parent),fileparts(fileparts(parent))};
+caseRoot=fileparts(parent);
+datasetRoot=fileparts(caseRoot);
+roots={parent,caseRoot,datasetRoot};
 candidates={};
-% Relative stored paths are resolved relative to the medium's directory first.
-relativeCandidate=fullfile(parent,normalized);
-if isfile(relativeCandidate),candidates{end+1}=relativeCandidate;end
+% Resolve relative stored paths (e.g. CASE_1/RECONSTRUCTION/CT_VOLUME.MAT)
+% against medium dir, case dir, and dataset root dir.
+for j=1:numel(roots)
+    relativeCandidate=fullfile(roots{j},normalized);
+    if isfile(relativeCandidate),candidates{end+1}=relativeCandidate;end %#ok<AGROW>
+end
+% Also check published sibling directory: CASE_xx/RECONSTRUCTION/<expectedName or CT_VOLUME.MAT>
+reconCandidate=fullfile(caseRoot,'RECONSTRUCTION',expectedName);
+if isfile(reconCandidate),candidates{end+1}=reconCandidate;end
+reconStd=fullfile(caseRoot,'RECONSTRUCTION','CT_VOLUME.MAT');
+if isfile(reconStd),candidates{end+1}=reconStd;end
 for j=1:numel(roots)
     candidate=fullfile(roots{j},expectedName);
     if isfile(candidate),candidates{end+1}=candidate;end %#ok<AGROW>
@@ -1044,13 +1091,13 @@ if numel(candidates)==1
     return;
 end
 fprintf('介质MAT记录的原输入路径不可用：\n%s\n',recorded);
-fprintf('请选回同一病例的原始输入MAT（应含simulation_input）：%s\n',expectedName);
-[f,p]=uigetfile('*.mat', ...
+fprintf('请选回同一病例的原始输入MAT（应含simulation_input）：%s 或 CT_VOLUME.MAT\n',expectedName);
+[f,p]=uigetfile({'CT_VOLUME.MAT;*.mat','Simulation input MAT'}, ...
     '选择该介质对应的原始定位输入MAT（不要选另一病例）', ...
     fullfile(parent,expectedName));
 if isequal(f,0),return;end
-assert(strcmpi(f,expectedName), ...
-    '输入文件名与介质记录不符。需要%s，你选择了%s。',expectedName,f);
+assert(strcmpi(f,expectedName) || strcmpi(f,'CT_VOLUME.MAT'), ...
+    '输入文件名与介质记录不符。需要%s或CT_VOLUME.MAT，你选择了%s。',expectedName,f);
 inputFile=absoluteLocalPath(fullfile(p,f));
 relocated=true;
 end
@@ -1134,6 +1181,10 @@ save(fullfile(runDir,'results.mat'),'results','geom','cfg','time','modelNotes','
 writeSummary(runDir,results,geom,cfg,time);
 inputFile='';
 if isfield(S,'inputFile'),inputFile=char(S.inputFile);end
+if isempty(inputFile) || ~isfile(inputFile)
+    candInput=fullfile(fileparts(stripTrailingSepLocal(fileparts(setupFile))),'RECONSTRUCTION','CT_VOLUME.MAT');
+    if isfile(candInput),inputFile=candInput;end
+end
 if ~isempty(inputFile)&&isfile(inputFile)
     fig=plotResults(results,geom,inputFile);
 else

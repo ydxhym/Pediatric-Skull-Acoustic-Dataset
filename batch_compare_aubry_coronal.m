@@ -29,13 +29,13 @@ function logTable = batch_compare_aubry_coronal(rootDir,caseIDs,overwriteExistin
 % is kept. A failed or cancelled case keeps its old files.
 % A timestamped CSV log is written under rootDir after every processed case.
 
-% ===== 直接运行时的默认设置（在这里改） =====
-DEFAULT_ROOT='E:\zx\颅骨筛选\颅骨筛选\丘脑位置';   % 总目录
-DEFAULT_CASES=[];                                 % 序号范围，如 163:9999；只跑存在的文件夹；[] = 全部
+% ===== 默认设置（未传入参数时弹窗选择目录，默认处理全部数字病例目录） =====
+DEFAULT_ROOT='';                                  % 留空则在未传参时弹窗选择总目录
+DEFAULT_CASES=[];                                 % 序号范围，如 1:50；只跑存在的文件夹；[] = 全部
 DEFAULT_MANUAL_COUNT=0;                           % 前几例手动确认，之后自动；0 = 全自动
 DEFAULT_OVERWRITE=true;                           % true = 覆盖已有结果
 DEFAULT_REUSE_HU=false;                           % true = 已有介质的病例沿用其骨阈值和骨端点 HU
-% =========================================
+% =========================================================================
 
 if nargin<5 || isempty(reuseExistingHU),reuseExistingHU=DEFAULT_REUSE_HU;end
 if nargin<4 || isempty(manualCount),manualCount=DEFAULT_MANUAL_COUNT;end

@@ -3,7 +3,7 @@ function render_skin_view(nrrdFile,pngFile,az,el)
 % MATLAB R2022b+ with Medical Imaging Toolbox (medicalVolume).
 % Skin surface = isosurface at -300 HU; the camera is set with view(az,el).
 % Usage:
-%   render_skin_view('E:\zx\reface_export\10_mask123\10_CT_deFaced_mask123.nrrd')
+%   render_skin_view('/path/to/case/10_CT_deFaced.nrrd')
 %   render_skin_view(nrrdFile,pngFile,-146,20)
 
 if nargin<4 || isempty(el),el=20;end
